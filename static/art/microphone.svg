@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" fill="none" stroke="#211e2d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+  <path fill="#c7b7ff" stroke="none" d="M79 228C39 175 89 116 150 97c59-19 92-89 174-64 63 20 44 77 85 118 57 57-1 122-73 127-89 7-200 25-257-50Z"/>
+  <ellipse cx="251" cy="286" rx="111" ry="10" fill="#ae99f3" stroke="none"/>
+  <!-- Curled lead and jack -->
+  <path stroke-width="6" d="M269 279c59 14 122 0 120-33-2-28-35-20-29 3 7 27 57 29 77-17"/>
+  <g transform="translate(435 236) rotate(26)">
+    <path d="M0-16v-23" stroke-width="7"/><path d="M0-18v-20" stroke="#fff" stroke-width="2"/>
+    <rect x="-7" y="-24" width="14" height="24" rx="4" fill="#ffd45f"/>
+    <path d="M-6-8H6M-6-13H6" stroke-width="2.5"/>
+  </g>
+  <!-- Desk stand -->
+  <path fill="#474253" d="M232 208h26v61h-26z"/>
+  <path fill="#211e2d" d="M232 213h26v22l-26 5z"/>
+  <path d="M238 244v16" stroke="#dcd6ef" stroke-width="3"/>
+  <path fill="#373346" d="M179 278q1-19 66-19t66 19v4c0 12-132 12-132 0Z"/>
+  <path d="M180 276c11 8 116 9 130 0" stroke-width="3"/>
+  <path d="M199 271q8-4 28-5" stroke="white" stroke-width="3"/>
+  <g transform="rotate(12 245 149)">
+    <path fill="#494456" d="M160 130h15v16a70 66 0 0 0 140 0v-16h15v16a85 81 0 0 1-170 0Z"/>
+    <path fill="#fffdf8" d="M187 109a58 58 0 0 1 116 0v35a58 58 0 0 1-116 0Z"/>
+    <path fill="#e4def7" stroke="none" d="M276 63q25 18 25 46v35a56 56 0 0 1-104 29c35 34 89 6 89-38V99q0-23-10-36Z"/>
+    <path d="M221 75h48m-57 14h66m-60 14h54" stroke-width="7"/>
+    <!-- Face -->
+    <g fill="#211e2d" stroke="none">
+      <ellipse cx="217" cy="134" rx="6" ry="10"/><ellipse cx="266" cy="134" rx="6" ry="10"/>
+      <ellipse cx="207" cy="149" rx="10" ry="6" fill="#ffaba4"/><ellipse cx="276" cy="149" rx="10" ry="6" fill="#ffaba4"/>
+    </g>
+    <path d="M230 147q11 18 23 0"/>
+    <!-- Headphones -->
+    <path fill="#524962" d="M155 131v-11a90 90 0 0 1 180 0v11h-14v-11a76 76 0 0 0-152 0v11Z"/>
+    <path d="M177 71q21-29 58-33" stroke="#fff" stroke-width="3"/>
+    <g id="ear">
+      <rect x="145" y="112" width="32" height="49" rx="15" fill="#ffd566"/>
+      <rect x="161" y="103" width="26" height="67" rx="12" fill="#8c70f8"/>
+      <path d="M169 119v26" stroke="#e8dfff" stroke-width="4"/>
+      <path d="M153 126v8" stroke="#fff" stroke-width="3"/>
+    </g>
+    <use href="#ear" transform="translate(490 0) scale(-1 1)"/>
+  </g>
+  <!-- Voice bubbles -->
+  <g transform="translate(12 86) rotate(-12)">
+    <path d="M39 0h39a39 39 0 0 1 0 78l-1 17-24-17H39a39 39 0 0 1 0-78Z" fill="#fffefb"/>
+    <path stroke="#7451ef" stroke-width="7" d="M28 36v7m12-15v22m12-33v44m12-30v16m12-24v32m12-21v10"/>
+  </g>
+  <g transform="translate(371 89) rotate(13)">
+    <path fill="#ffce59" d="M30 0h24a29 29 0 0 1 0 58H36L18 70l1-14A29 29 0 0 1 30 0Z"/>
+    <path d="M25 29h.1m16 0h.1m16 0h.1" stroke-width="8"/>
+  </g>
+  <path fill="#ffda63" stroke-width="3.4" d="M113 197q1 22 22 25-21 2-22 25-3-23-22-25 19-3 22-25Z"/>
+  <path fill="white" stroke-width="3" d="M367 28q1 16 16 18-15 2-16 18-2-16-16-18 14-2 16-18ZM129 32q1 12 12 14-11 2-12 14-2-12-12-14 10-2 12-14Z"/>
+  <path d="m344 191 17-8m-19 22 20 4m-28 9 10 11M166 47l-6-14m18 6-1-18M62 179l-13 10"/>
+  <g fill="#211e2d" stroke="none"><circle cx="50" cy="44" r="4"/><circle cx="412" cy="180" r="4"/><circle cx="150" cy="263" r="4"/><circle cx="424" cy="61" r="3"/></g>
+</svg>

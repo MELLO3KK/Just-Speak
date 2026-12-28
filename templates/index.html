@@ -1,124 +1,164 @@
+{% macro icon(name) -%}
+<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-{{ name }}"/></svg>
+{%- endmacro %}
+{% macro close() -%}
+<button class="icon-btn close" aria-label="Close" data-close>{{ icon('close') }}</button>
+{%- endmacro %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Speaking Practice</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Just Speak · Speaking practice</title>
+    <link rel="icon" href="/static/art/logo.svg">
+    <link rel="preload" href="/static/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/static/css/styles.css">
+    <script defer src="/static/js/app.js"></script>
 </head>
 <body>
-    <div class="container">
-        <!-- Import Section -->
-        <div id="import-section" class="card">
-            <div class="card-header-main">
-                <div class="logo-icon">🎤</div>
-                <h1>Speaking Practice</h1>
-            </div>
-            <p class="subtitle">Improve your speaking skills with interactive exercises</p>
-            
-            <div class="import-area">
-                <input type="file" id="json-file-input" accept=".json" hidden>
-                <button id="import-btn" class="btn btn-primary">
-                    <span class="btn-icon">📁</span>
-                    Import JSON File
-                </button>
-                <p class="hint">Upload a JSON file with questions and answers</p>
-            </div>
-            
-            <div id="import-status" class="status-message" role="alert" aria-live="polite"></div>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <defs>
+            <g id="i-help"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9a2.8 2.8 0 1 1 4.2 2.4Q12 12 12 13.5M12 17h.01"/></g>
+            <g id="i-settings"><circle cx="12" cy="12" r="3.3"/><path d="m10 2-.6 2.3-2 .9L5.2 4 2.7 8.2l1.8 1.7v4.2l-1.8 1.7L5.2 20l2.2-1.2 2 .9L10 22h4l.6-2.3 2-.9 2.2 1.2 2.5-4.2-1.8-1.7V9.9l1.8-1.7L18.8 4l-2.2 1.2-2-.9L14 2Z"/></g>
+            <path id="i-upload" d="M12 15V3m-5 5 5-5 5 5M4 14v5q0 2 2 2h12q2 0 2-2v-5"/>
+            <path id="i-code" d="m6 7-5 5 5 5m12-10 5 5-5 5M14 4l-4 16"/>
+            <path id="i-next" d="M4 12h16m-7-7 7 7-7 7"/>
+            <path id="i-layers" d="m2 7 10-5 10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5"/>
+            <path id="i-close" d="m6 6 12 12M6 18 18 6"/>
+            <path id="i-speaker" d="M3 9h4l5-4v14l-5-4H3Zm13-1a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>
+            <g id="i-mic"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v4m-3 0h6"/></g>
+            <rect id="i-stop" x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/>
+            <path id="i-retry" d="M4 5v6h6M4 11a8 8 0 1 1 2 7"/>
+        </defs>
+    </svg>
+    <header>
+        <div class="wrap topbar">
+            <a class="brand" href="/"><img src="/static/art/logo.svg" alt="" width="39" height="39">Just Speak</a>
+            <button data-open="help" class="text-btn">{{ icon('help') }}How it works</button>
+            <span class="divider"></span>
+            <button data-open="settings" class="icon-btn" aria-label="Practice settings" title="Practice settings">{{ icon('settings') }}</button>
         </div>
-        
-        <!-- Practice Section (hidden initially) -->
-        <div id="practice-section" class="card hidden">
-            <!-- Progress Bar -->
-            <div class="progress-container">
-                <div class="progress-bar">
-                    <div id="progress-fill" class="progress-fill"></div>
+    </header>
+
+    <main class="wrap">
+        <section id="import-section">
+            <div class="hero">
+                <div class="intro">
+                    <h1 tabindex="-1">Speaking <span>practice<svg viewBox="0 0 210 14" aria-hidden="true"><path d="M3 11Q86 -3 207 8" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="5"/></svg></span></h1>
+                    <p>Practice speaking English with your own questions or choose a starter set below.</p>
+                    <div class="actions">
+                        <input type="file" id="json-file-input" accept=".json,application/json" hidden>
+                        <button id="import-btn" class="primary">{{ icon('upload') }}<span>Import JSON</span></button>
+                        <button data-open="format" class="text-btn">{{ icon('code') }}View format</button>
+                    </div>
+                    <p id="import-status" class="error" role="alert"></p>
                 </div>
-                <p id="progress-text" class="progress-text">Question 1 of 10</p>
+                <img class="mascot" src="/static/art/microphone.svg" alt="">
             </div>
-            
-            <!-- Question Card -->
-            <div class="question-card">
-                <div class="card-header">
-                    <h2>Question</h2>
-                    <button id="listen-question-btn" class="btn-icon-only" title="Listen to question" aria-label="Listen to question">
-                        🔊
-                    </button>
+            <h2>Starter sets</h2>
+            <div class="sets">
+                {% for id, title in [('everyday', 'Everyday conversation'), ('cafe', 'At the café'), ('travel', 'Travel essentials')] %}
+                <button class="set" data-set="{{ id }}">
+                    <span class="art {{ id }}"><img src="/static/art/{{ id }}.svg" alt=""></span>
+                    <span class="set-info">
+                        <strong>{{ title }}</strong>
+                        <span class="count">{{ icon('layers') }}<span></span></span>
+                        <span class="arrow">{{ icon('next') }}</span>
+                    </span>
+                </button>
+                {% endfor %}
+            </div>
+        </section>
+
+        <section id="practice-section" hidden>
+            <button class="text-btn home">{{ icon('next') }}Back to home</button>
+            <div class="paper">
+                <div class="session-head">
+                    <h2 id="set-title"></h2>
+                    <span id="progress-text"></span>
                 </div>
-                <p id="current-question" class="question-text">What is your name?</p>
-            </div>
-            
-            <!-- Target Answer Card -->
-            <div class="answer-card">
-                <div class="card-header">
-                    <h2>Target Answer</h2>
-                    <button id="listen-answer-btn" class="btn-icon-only" title="Listen to answer" aria-label="Listen to answer">
-                        🔊
-                    </button>
+                <progress aria-label="Questions passed" value="0" max="1"></progress>
+                <div id="exercise">
+                    <div class="row">
+                        <h1 id="current-question" tabindex="-1"></h1>
+                        <button id="listen-question-btn" class="icon-btn listen" aria-label="Listen to question" title="Listen to question">{{ icon('speaker') }}</button>
+                    </div>
+                    <div class="target">
+                        <div class="row">
+                            <h3>Target answer</h3>
+                            <button id="toggle-answer" class="text-btn">Hide</button>
+                        </div>
+                        <div class="row" id="answer-row">
+                            <p id="target-answer"></p>
+                            <button id="listen-answer-btn" class="icon-btn listen" title="Listen to answer" aria-label="Listen to answer">{{ icon('speaker') }}</button>
+                        </div>
+                    </div>
+                    <div aria-live="polite">
+                        <div id="results-section" hidden>
+                            <div class="row"><h3>Your answer</h3><strong id="accuracy-score"></strong></div>
+                            <p id="spoken-answer"></p>
+                            <p id="feedback-message"></p>
+                        </div>
+                        <p id="speech-status" class="error"></p>
+                    </div>
+                    <form id="typed-form" hidden>
+                        <label for="typed-answer">Your answer</label>
+                        <textarea id="typed-answer" rows="2" required></textarea>
+                        <button class="primary">Check answer {{ icon('next') }}</button>
+                    </form>
+                    <div class="controls">
+                        <button id="start-speaking-btn" class="primary">{{ icon('mic') }}<span>Start speaking</span></button>
+                        <button id="stop-btn" class="primary" hidden>{{ icon('stop') }}Stop</button>
+                        <button id="next-btn" class="primary" hidden><span>Next question</span>{{ icon('next') }}</button>
+                        <p id="hint" role="status"></p>
+                        <button class="text-btn" id="change-mode">Type instead</button>
+                    </div>
                 </div>
-                <p id="target-answer" class="answer-text">My name is John.</p>
-            </div>
-            
-            <!-- Controls -->
-            <div class="controls">
-                <button id="start-practice-btn" class="btn btn-primary btn-large">
-                    🎯 Start Practice
-                </button>
-                <button id="start-speaking-btn" class="btn btn-success btn-large hidden">
-                    <span class="mic-icon">🎤</span> Start Speaking
-                </button>
-                <button id="stop-btn" class="btn btn-danger btn-large hidden">
-                    ⏹️ Stop
-                </button>
-                <button id="try-again-btn" class="btn btn-warning btn-large hidden">
-                    🔄 Try Again
-                </button>
-                <button id="next-btn" class="btn btn-primary btn-large hidden">
-                    ➡️ Next
-                </button>
-            </div>
-            
-            <!-- Loading Indicator -->
-            <div id="loading-indicator" class="loading hidden" aria-live="polite">
-                <div class="spinner"></div>
-                <p>Listening...</p>
-            </div>
-            
-            <!-- Results Section -->
-            <div id="results-section" class="results hidden">
-                <div class="result-card">
-                    <h3>Your Answer</h3>
-                    <p id="spoken-answer" class="spoken-text"></p>
-                </div>
-                
-                <div class="result-card">
-                    <h3>Expected Answer</h3>
-                    <p id="expected-answer-display" class="expected-text"></p>
-                </div>
-                
-                <div class="accuracy-section">
-                    <h3>Accuracy</h3>
-                    <div id="accuracy-score" class="accuracy-score" role="meter" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">--%</div>
-                    <p id="feedback-message" class="feedback-message"></p>
+                <div id="completion-section" hidden>
+                    <img src="/static/art/microphone.svg" width="210" alt="">
+                    <h1 tabindex="-1">Practice complete!</h1>
+                    <p id="summary"></p>
+                    <div class="actions">
+                        <button class="primary" id="restart-btn">{{ icon('retry') }}Practice again</button>
+                        <button class="text-btn home">Choose another set</button>
+                    </div>
                 </div>
             </div>
-            
-            <!-- Completion Message -->
-            <div id="completion-section" class="completion hidden">
-                <div class="success-icon">🎉</div>
-                <h2>Well Done!</h2>
-                <p>You've completed all questions!</p>
-                <button id="restart-btn" class="btn btn-primary">
-                    🔄 Start Over
-                </button>
-            </div>
-        </div>
-    </div>
-    
-    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+        </section>
+    </main>
+
+    <dialog id="format" aria-labelledby="format-title">
+        {{ close() }}
+        <h2 id="format-title">JSON format</h2>
+        <p>Use a JSON array with at least one question and answer. Both fields must contain text.</p>
+        <pre><code id="example"></code></pre>
+        <a id="download" download="practice.json" class="primary">{{ icon('layers') }}Download example</a>
+    </dialog>
+    <dialog id="help" aria-labelledby="help-title">
+        {{ close() }}
+        <h2 id="help-title">How it works</h2>
+        <ol>
+            <li><strong>Choose your questions.</strong> Pick a starter set or import your own JSON file.</li>
+            <li><strong>Listen and repeat.</strong> Use the speaker buttons to hear the question and target answer.</li>
+            <li><strong>Practice out loud.</strong> Select Start speaking and allow microphone access. Press Space to start or stop. You can also type your answer.</li>
+            <li><strong>Check your accuracy.</strong> Your transcript is compared with the target text, including punctuation. Match at least 80% to advance.</li>
+        </ol>
+        <button class="primary" data-close>Got it</button>
+    </dialog>
+    <dialog id="settings" aria-labelledby="settings-title">
+        {{ close() }}
+        <h2 id="settings-title">Practice settings</h2>
+        <label>Playback speed
+            <select id="speed">
+                <option value="0.75">0.75×</option>
+                <option value="0.9" selected>0.9×</option>
+                <option value="1">1×</option>
+                <option value="1.25">1.25×</option>
+            </select>
+        </label>
+        <label>Read questions aloud automatically <input type="checkbox" id="auto-play"></label>
+        <label>Show target answers by default <input type="checkbox" id="show-answer" checked></label>
+        <button class="primary" data-close>Done</button>
+    </dialog>
 </body>
 </html>

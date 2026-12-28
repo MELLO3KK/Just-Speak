@@ -86,6 +86,8 @@ def validate_json_data(data):
     # Check if root is an array
     if not isinstance(data, list):
         return False, "JSON must be an array of items"
+    if not data:
+        return False, "Add at least one question and answer to your JSON file."
 
     # Check each item
     for i, item in enumerate(data):

@@ -1,16 +1,18 @@
-# Speaking Practice App
+# Just Speak
 
 A modern, elegant web application for practicing speaking skills through interactive exercises with speech recognition and accuracy scoring.
 
 ## Features
 
+- **Starter sets**: Begin with everyday conversation, café orders, or travel
 - **JSON Import**: Upload custom practice questions and answers via JSON file
+- **Typing mode**: Practice without microphone access
 - **Speech Recognition**: Browser-based Web Speech API transcribes your spoken answers
 - **Text-to-Speech**: Listen to questions and expected answers using browser TTS
 - **Accuracy Scoring**: Real-time feedback using Levenshtein distance algorithm
 - **Progress Tracking**: Visual progress bar shows advancement through questions
 - **Retry Mechanism**: Practice until you achieve 80% or higher accuracy
-- **Keyboard Shortcuts**: Press Spacebar to start speech recognition
+- **Keyboard Shortcuts**: Press Space to start or stop speech recognition
 - **Responsive Design**: Works beautifully on desktop and mobile browsers
 - **Modern UI**: Clean, aesthetic design with smooth animations and accessibility support
 
@@ -24,6 +26,8 @@ A modern, elegant web application for practicing speaking skills through interac
 ├── templates/
 │   └── index.html        # Main HTML template
 └── static/
+    ├── art/               # Original SVG illustrations
+    ├── fonts/             # Local DM Sans font and license
     ├── css/
     │   └── styles.css    # Application styles
     └── js/
@@ -79,28 +83,27 @@ A modern, elegant web application for practicing speaking skills through interac
 
 ### Importing Questions
 
-1. Click **"Import JSON File"** to upload your practice questions
-2. The app will validate your JSON file and show any errors
+1. Choose **View format** to see and download an example.
+2. Select **Import JSON** or drop a JSON file onto the introduction panel.
+3. A valid file opens the first question immediately. If the file is invalid, the panel shows an error.
 
 ### Practicing
 
-1. Click **"Start Practice"** to begin
-2. Click **"Start Speaking"** (or press Spacebar) to record your answer
-3. Speak clearly into your microphone
-4. Click **"Stop"** when finished, or wait for automatic detection
-5. View your transcribed answer and accuracy score
-6. If accuracy is below 80%, click **"Try Again"** to retry
-7. If accuracy is 80% or higher, click **"Next"** to proceed
+1. Pick a starter set or import a file.
+2. Read the question and target answer. Select **Hide** to practice from memory.
+3. Select **Start speaking** or press Space. Say the target answer, then pause, select **Stop**, or press Space again.
+4. To practice without a microphone, select **Type instead**, enter your answer and select **Check answer**. This mode opens automatically when speech recognition is unavailable.
+5. Review your answer and score. If you score below 80%, try again. Otherwise, select **Next question** or **Finish practice**.
 
 ### Text-to-Speech
 
-- Click the 🔊 button next to "Question" to hear the question
-- Click the 🔊 button next to "Target Answer" to hear the expected answer
+- Select the speaker beside the question or answer to hear it. Select it again to stop.
+- Use the settings button to adjust playback speed, automatically read questions aloud, or hide target answers by default.
 
 ### Completing Practice
 
-- After answering all questions, you'll see a completion message
-- Click **"Start Over"** to restart from the beginning
+- The completion screen shows your average score across passing attempts.
+- Select **Practice again** to restart or **Choose another set** to return home.
 
 ## JSON Format
 
@@ -125,7 +128,7 @@ Your JSON file must be an array of objects, each containing `question` and `answ
 
 ### Validation Rules
 
-- The root element must be an array
+- The root element must be a non-empty array
 - Each item must be an object
 - Each item must have:
   - `question`: non-empty string
@@ -212,10 +215,10 @@ This app includes several accessibility features:
 
 ## Design Features
 
-- Modern, clean aesthetic with Inter font
+- Locally hosted DM Sans font
 - Smooth, subtle animations
 - Soft shadows and rounded corners
-- Gradient accents
+- Illustrated practice sets
 - Responsive layout for all screen sizes
 - Touch-friendly interface
 - Calm color palette for extended practice sessions
@@ -230,4 +233,4 @@ Built with:
 - Flask (Python web framework)
 - Web Speech API (Browser speech recognition)
 - Speech Synthesis API (Browser text-to-speech)
-- Inter font (Google Fonts)
+- DM Sans ([SIL Open Font License](static/fonts/dm-sans-license.txt))

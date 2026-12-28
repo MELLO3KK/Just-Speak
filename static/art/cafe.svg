@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 144" fill="none" stroke="#23202e" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+  <ellipse cx="111" cy="121" rx="61" ry="5" fill="#f5b48e" stroke="none"/>
+  <path d="M93 38c-14-13 11-12 1-26m16 25c-8-10 12-13 4-23m10 24c-4-7 7-9 5-16" stroke-width="3"/>
+  <path fill="#fffaf0" d="M47 101c0-14 121-14 121 0 0 24-121 24-121 0Z"/>
+  <path d="M51 103c21 10 90 10 113 0" stroke-width="2.3"/>
+  <path fill="#fffaf0" fill-rule="evenodd" d="M146 56c48-8 34 43-6 39l3-10c25 0 33-26 4-19Z"/>
+  <path fill="#ff9268" d="M62 57c0 31 16 49 44 49s44-18 44-49Z"/>
+  <path stroke="#fff" stroke-width="4" d="M73 73q1 8 10 15"/>
+  <ellipse fill="#fffaf0" cx="106" cy="57" rx="44" ry="12"/>
+  <ellipse fill="#965237" stroke-width="2.5" cx="106" cy="60" rx="36" ry="8"/>
+  <path fill="#fffaf0" stroke="none" d="M106 57c-7-6-26 0 0 7 26-7 7-13 0-7Z"/>
+  <path fill="#fffaf0" stroke-width="2.4" d="M109 83c-6-10-21 1 0 13 21-12 6-23 0-13Z"/>
+  <path fill="#ffd35c" stroke-width="2.6" d="M48 26q1 13 12 14-11 1-12 14-1-13-12-14 11-1 12-14ZM185 88q0 9 8 10-8 1-8 10-1-9-9-10 8-1 9-10Z"/>
+  <path d="m162 40 11-8m-7 17 13-2m-145 27 6 2"/>
+  <circle cx="76" cy="27" r="3" fill="#23202e" stroke="none"/>
+</svg>
