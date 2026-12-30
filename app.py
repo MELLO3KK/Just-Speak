@@ -3,8 +3,11 @@ Speaking Practice App - Flask Web Application
 A web app for practicing speaking skills with speech recognition and scoring.
 """
 
-from flask import Flask, render_template, request, jsonify
 import json
+import re
+import unicodedata
+
+from flask import Flask, render_template, request, jsonify
 
 app = Flask(__name__)
 
@@ -35,41 +38,23 @@ def levenshtein_distance(s1, s2):
     return previous_row[-1]
 
 
+def normalize_answer(text):
+    """Match the browser's speech-friendly normalization in practice.js."""
+    text = unicodedata.normalize("NFC", text).lower()
+    text = re.sub(r"""[.,!?;:"“”()[\]{}…–—-]+""", " ", text)
+    return " ".join(text.replace("'", "").replace("’", "").split())
+
+
 def calculate_accuracy(spoken, expected):
-    """
-    Calculate accuracy percentage using Levenshtein distance.
-
-    Normalization rules:
-    - Trim both strings
-    - Convert to lowercase
-    - Do not remove punctuation
-    - Do not stem or lemmatize
-
-    Formula: Similarity = ((maxLength - distance) / maxLength) * 100
-    If both strings are empty, return 100.
-    """
-    # Normalize strings
-    spoken_normalized = spoken.strip().lower()
-    expected_normalized = expected.strip().lower()
-
-    # Handle empty strings
-    if len(spoken_normalized) == 0 and len(expected_normalized) == 0:
-        return 100.0
-
-    # Calculate max length
+    """Return character similarity as a percentage rounded to one decimal."""
+    spoken_normalized = normalize_answer(spoken)
+    expected_normalized = normalize_answer(expected)
     max_length = max(len(spoken_normalized), len(expected_normalized))
-
-    if max_length == 0:
+    if spoken_normalized == expected_normalized:
         return 100.0
 
-    # Calculate Levenshtein distance
     distance = levenshtein_distance(spoken_normalized, expected_normalized)
-
-    # Calculate similarity percentage
-    similarity = ((max_length - distance) / max_length) * 100
-
-    # Round to one decimal place
-    return round(similarity, 1)
+    return int((max_length - distance) * 1000 / max_length + 0.5) / 10
 
 
 def validate_json_data(data):
@@ -144,7 +129,7 @@ def import_json():
 
     try:
         # Read and parse JSON
-        file_content = file.read().decode('utf-8')
+        file_content = file.read().decode('utf-8-sig')
         data = json.loads(file_content)
 
         # Validate structure
@@ -162,6 +147,8 @@ def import_json():
             'data': data
         })
 
+    except UnicodeDecodeError:
+        return jsonify(success=False, error='Save your JSON file as UTF-8 and try again.'), 400
     except json.JSONDecodeError as e:
         return jsonify({
             'success': False,

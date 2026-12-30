@@ -4,13 +4,16 @@ A modern, elegant web application for practicing speaking skills through interac
 
 ## Features
 
-- **Starter sets**: Begin with everyday conversation, café orders, or travel
+- **Daily warm-up** brings together five questions from different topics and changes at local midnight.
+- **Practice library** includes 52 questions in six illustrated sets with a beginner or intermediate filter.
+- **Progress** shows your daily streak, total questions passed, accuracy across all attempts, the last seven days of activity and the ten most recent completed sessions.
+- **Review** lets you repeat just the questions that took more than one attempt.
 - **JSON Import**: Upload custom practice questions and answers via JSON file
 - **Typing mode**: Practice without microphone access
 - **Speech Recognition**: Browser-based Web Speech API transcribes your spoken answers
 - **Text-to-Speech**: Listen to questions and expected answers using browser TTS
 - **Accuracy Scoring**: Real-time feedback using Levenshtein distance algorithm
-- **Progress Tracking**: Visual progress bar shows advancement through questions
+- **Resume** picks up at the first unanswered question in each built-in set.
 - **Retry Mechanism**: Practice until you achieve 80% or higher accuracy
 - **Keyboard Shortcuts**: Press Space to start or stop speech recognition
 - **Responsive Design**: Works beautifully on desktop and mobile browsers
@@ -23,6 +26,7 @@ A modern, elegant web application for practicing speaking skills through interac
 ├── app.py                 # Flask backend application
 ├── requirements.txt       # Python dependencies
 ├── README.md             # This file
+├── tests/                # Flask and JavaScript tests
 ├── templates/
 │   └── index.html        # Main HTML template
 └── static/
@@ -31,14 +35,15 @@ A modern, elegant web application for practicing speaking skills through interac
     ├── css/
     │   └── styles.css    # Application styles
     └── js/
-        └── app.js        # Frontend JavaScript
+        ├── app.js        # Practice library, browser controls and storage
+        └── practice.js   # Scoring, daily mix and progress calculations
 ```
 
 ## Prerequisites
 
 - Python 3.10 or higher
-- A modern web browser with Web Speech API support (Chrome or Edge recommended)
-- Microphone access for speech recognition
+- A modern web browser. Typing mode works without a microphone.
+- For spoken practice, use a browser with Web Speech API support and allow microphone access.
 
 ## Installation
 
@@ -83,13 +88,13 @@ A modern, elegant web application for practicing speaking skills through interac
 
 ### Importing Questions
 
-1. Choose **View format** to see and download an example.
-2. Select **Import JSON** or drop a JSON file onto the introduction panel.
-3. A valid file opens the first question immediately. If the file is invalid, the panel shows an error.
+1. Select **Import JSON** to view the format or download an example.
+2. Select **Choose JSON file** or drop a UTF-8 JSON file on the practice page.
+3. Flask validates the file. A valid set opens immediately. An invalid file shows an error.
 
 ### Practicing
 
-1. Pick a starter set or import a file.
+1. Select **Start warm-up**, pick a practice set or import a file.
 2. Read the question and target answer. Select **Hide** to practice from memory.
 3. Select **Start speaking** or press Space. Say the target answer, then pause, select **Stop**, or press Space again.
 4. To practice without a microphone, select **Type instead**, enter your answer and select **Check answer**. This mode opens automatically when speech recognition is unavailable.
@@ -102,8 +107,14 @@ A modern, elegant web application for practicing speaking skills through interac
 
 ### Completing Practice
 
-- The completion screen shows your average score across passing attempts.
-- Select **Practice again** to restart or **Choose another set** to return home.
+- The completion screen shows your average score across passing attempts and how many questions you passed on the first try.
+- Select **Review** to retry missed questions, **Practice again** to restart or **Choose another set** to return home.
+
+### Progress and storage
+
+Pass at least one question each local calendar day to maintain your streak. Every pass counts, including repeats and review rounds. **Progress** includes failed attempts in the overall accuracy. Recent session scores use the passing attempts for that session.
+
+The app saves settings, scores, question positions and activity counts in this browser's local storage. Built-in sets resume after a reload. The daily warm-up resumes only on the same day. Imported sets and review rounds are temporary. Their scores count toward progress, but the app does not store recordings, transcripts, uploaded filenames or imported questions in local storage. Clearing site data clears saved progress.
 
 ## JSON Format
 
@@ -196,11 +207,22 @@ Your JSON file must be an array of objects, each containing `question` and `answ
 
 The app calculates accuracy using the Levenshtein distance algorithm:
 
-1. Both spoken and expected answers are normalized (trimmed and lowercased)
+1. The browser normalizes both answers, ignoring capitalization, common punctuation, apostrophes and extra whitespace.
 2. Levenshtein distance counts the minimum edits needed to transform one string to another
 3. Similarity is calculated as: `((maxLength - distance) / maxLength) * 100`
 4. Result is rounded to one decimal place
 5. **Pass threshold**: 80% or higher
+
+Feedback suggests a correction for the first word that differs. This score measures the match between the transcript and the target text. It does not assess pronunciation directly.
+
+## Tests
+
+From the project directory with the Python environment activated, run the Flask tests and the JavaScript tests (Node.js 20 or newer).
+
+```bash
+python -m unittest discover -s tests -v
+node --test tests/practice.test.js
+```
 
 ## Accessibility
 

@@ -33,13 +33,48 @@ const starterSets = {
         ['How many tickets do you need?', 'Two tickets, please.'],
         ['Do you have a reservation?', 'I booked a room online.'],
         ['How long are you staying?', 'I am staying for three nights.'],
-        ['Do you need any help?', 'What time is breakfast?']
+        ['Do you need any help?', 'Could you tell me what time breakfast starts?']
+    ],
+    work: [
+        ['How is the project going?', 'We are on track to finish by Friday.'],
+        ['Can we meet tomorrow?', 'Would ten in the morning work for you?'],
+        ['What are you working on?', 'I am preparing the sales report.'],
+        ['Can you send me the slides?', 'I will email them after the meeting.'],
+        ['Do you have any questions?', 'Could you explain the last point again?'],
+        ['How was your presentation?', 'It went well and we got some useful feedback.'],
+        ['Do you need a hand?', 'Could you check these numbers for me?'],
+        ['When can we talk about the budget?', 'Let’s discuss it over lunch.']
+    ],
+    shopping: [
+        ['Can I help you?', 'I am looking for a jacket.'],
+        ['What size do you wear?', 'I wear a medium.'],
+        ['What color would you like?', 'Do you have it in blue?'],
+        ['Would you like to try it on?', 'Where are the fitting rooms?'],
+        ['How does it fit?', 'It is a little big.'],
+        ['Do you like this one?', 'Yes, I will take it.'],
+        ['Do you need a bag?', 'No, thank you.'],
+        ['Would you like a receipt?', 'Yes, please.']
+    ],
+    dining: [
+        ['Do you have a booking?', 'We have a reservation for two under Lee.'],
+        ['Where would you like to sit?', 'Could we have a table by the window?'],
+        ['Can I get you some drinks?', 'We would like a bottle of sparkling water.'],
+        ['Are you ready to order?', 'Could we have a few more minutes?'],
+        ['What would you like to start with?', 'We will share the tomato soup.'],
+        ['Have you decided on a main course?', 'I would like the grilled fish with rice.'],
+        ['How is your meal?', 'It is delicious, thank you.'],
+        ['Would you like to see the dessert menu?', 'Just the bill, please.']
     ]
 };
 
 const $ = selector => document.querySelector(selector);
 const home = $('#import-section');
 const practice = $('#practice-section');
+const historyPage = $('#history');
+const format = $('#format');
+const storageKey = 'just-speak:v1';
+const record = loadRecord();
+const library = {};
 const importButton = $('#import-btn');
 const fileInput = $('#json-file-input');
 const question = $('#current-question');
@@ -58,19 +93,48 @@ const speechStatus = $('#speech-status');
 const showAnswer = $('#show-answer');
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 const synth = window.speechSynthesis;
-const passMark = 80;
 
 let questions = [];
 let index = 0;
-let scores = [];
-let typing = !Recognition;
+let session;
+let setId;
+let today;
+let typing = !Recognition || record.settings.typing === true;
 let recognition = null;
 let playback = null;
+
+function loadRecord() {
+    try {
+        const saved = JSON.parse(localStorage.getItem(storageKey));
+        if (saved && saved.days && saved.sessions && saved.settings && Array.isArray(saved.recent)) return saved;
+    } catch {
+        $('#storage-warning').hidden = false;
+    }
+    return Practice.newRecord();
+}
+
+function save() {
+    try {
+        localStorage.setItem(storageKey, JSON.stringify(record));
+    } catch {
+        $('#storage-warning').hidden = false;
+    }
+}
+
+for (const field of document.querySelectorAll('#settings input, #settings select')) {
+    const key = field.type === 'checkbox' ? 'checked' : 'value';
+    if (field.id in record.settings) field[key] = record.settings[field.id];
+    field.addEventListener('change', () => {
+        record.settings[field.id] = field[key];
+        save();
+    });
+}
 
 for (const button of document.querySelectorAll('[data-open]')) {
     button.onclick = () => {
         stopPlayback();
         cancelRecording();
+        $('#import-status').textContent = '';
         $('#' + button.dataset.open).showModal();
     };
 }
@@ -83,36 +147,82 @@ $('#example').textContent = example;
 $('#download').href = 'data:application/json;charset=utf-8,' + encodeURIComponent(example);
 
 for (const button of document.querySelectorAll('[data-set]')) {
-    const items = starterSets[button.dataset.set].map(([question, answer]) => ({question, answer}));
-    button.querySelector('.count span').textContent = items.length + ' questions';
-    button.onclick = () => startSession(button.querySelector('strong').textContent, items);
+    const id = button.dataset.set;
+    const items = starterSets[id].map(([question, answer]) => ({question, answer}));
+    library[id] = items;
+    button.querySelector('.count span:last-child').textContent = Math.ceil(items.length / 2) + ' min';
+    button.onclick = () => startSession(button.querySelector('strong').textContent, items, id);
 }
+
+$('#level').onchange = event => {
+    const level = event.target.value;
+    for (const button of document.querySelectorAll('[data-set]')) {
+        button.hidden = !!level && button.dataset.level !== level;
+    }
+};
+
+function refreshLibrary() {
+    today = Practice.dayNumber();
+    for (const [id, saved] of Object.entries(record.sessions)) {
+        const limit = id === 'daily' ? 5 : library[id]?.length;
+        if (!limit || !Array.isArray(saved?.scores) || saved.scores.length >= limit ||
+            !Array.isArray(saved.missed) || saved.missed.some(i => !Number.isInteger(i) || i < 0 || i >= limit) ||
+            (id === 'daily' && saved.day !== today)) delete record.sessions[id];
+    }
+    const count = record.sessions.daily?.scores.length || 0;
+    $('#daily-btn span').textContent = count ? 'Resume warm-up' :
+        record.completedDay === today ? 'Practice again' : 'Start warm-up';
+    $('#daily-description').textContent = count ? `${count} of 5 questions passed. Pick up where you left off.` :
+        record.completedDay === today ? 'Warm-up complete! A fresh mix arrives tomorrow.' :
+        'A fresh mix of 5 questions to get you speaking.';
+    for (const button of document.querySelectorAll('[data-set]')) {
+        const id = button.dataset.set;
+        const passed = record.sessions[id]?.scores.length;
+        const length = library[id].length;
+        button.querySelector('.count span').textContent = passed ? `${passed}/${length} passed` : length + ' questions';
+        button.classList.toggle('started', !!passed);
+    }
+    $('#streak span').textContent = Practice.streak(record.days, today) + ' day streak';
+}
+
+$('#daily-btn').onclick = () => {
+    refreshLibrary();
+    startSession('Daily warm-up', Practice.dailyMix(library, today), 'daily');
+};
+
+refreshLibrary();
+document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && !home.hidden) refreshLibrary();
+});
 
 importButton.onclick = () => fileInput.click();
 fileInput.onchange = () => {
     importFile(fileInput.files[0]);
     fileInput.value = '';
 };
-const hero = $('.hero');
-hero.ondragover = event => {
+document.ondragover = event => {
     event.preventDefault();
-    hero.classList.add('drag');
+    if (!home.hidden) (format.open ? format : home).classList.add('drag');
 };
-hero.ondragleave = event => {
-    if (!hero.contains(event.relatedTarget)) hero.classList.remove('drag');
+document.ondragleave = event => {
+    if (!event.relatedTarget) clearDrag();
 };
-hero.ondrop = event => {
+function clearDrag() {
+    home.classList.remove('drag');
+    format.classList.remove('drag');
+}
+document.ondrop = event => {
     event.preventDefault();
-    hero.classList.remove('drag');
-    importFile(event.dataTransfer.files[0]);
+    clearDrag();
+    if (!home.hidden && !$('dialog[open]:not(#format)')) importFile(event.dataTransfer.files[0]);
 };
 
 async function importFile(file) {
     if (!file || importButton.disabled) return;
-    const status = $('#import-status');
+    const status = format.open ? $('#import-status') : $('#drop-status');
     status.textContent = '';
     if (!file.name.toLowerCase().endsWith('.json')) {
-        status.textContent = 'Choose a .json file. Select View format for an example.';
+        status.textContent = 'Choose a .json file with questions and answers.';
         return;
     }
     const data = new FormData();
@@ -122,48 +232,94 @@ async function importFile(file) {
     try {
         const response = await fetch('/api/import-json', {method: 'POST', body: data});
         const result = await response.json();
-        if (home.hidden) return;
+        if (home.hidden || (status.id === 'import-status' && !format.open)) return;
         if (!result.success || !result.data.length) {
             status.textContent = result.error || 'Add at least one question and answer.';
             return;
         }
+        format.close();
         startSession(file.name.slice(0, -5) || 'Imported questions', result.data);
     } catch {
         status.textContent = 'Could not import this file. Check your connection and try again.';
     } finally {
         importButton.disabled = false;
-        $('#import-btn span').textContent = 'Import JSON';
+        $('#import-btn span').textContent = 'Choose JSON file';
     }
 }
 
-function startSession(title, items) {
+function startSession(title, items, id = null) {
     questions = items;
+    setId = id;
     $('#set-title').textContent = title;
+    $('#drop-status').textContent = '';
     $('#import-status').textContent = '';
     $('progress').max = questions.length;
     home.hidden = true;
     practice.hidden = false;
-    restart();
-}
-
-function restart() {
-    index = 0;
-    scores = [];
+    session = record.sessions[id] || {scores: [], missed: [], day: Practice.dayNumber()};
+    index = session.scores.length;
     $('#exercise').hidden = false;
     $('#completion-section').hidden = true;
     displayQuestion();
 }
 
-for (const button of document.querySelectorAll('.home, .brand')) {
+function navigate(page) {
+    stopPlayback();
+    cancelRecording();
+    practice.hidden = true;
+    home.hidden = page !== home;
+    historyPage.hidden = page !== historyPage;
+    $('#library-btn').removeAttribute('aria-current');
+    $('#history-btn').removeAttribute('aria-current');
+    $(page === home ? '#library-btn' : '#history-btn').setAttribute('aria-current', 'page');
+    refreshLibrary();
+    if (page === historyPage) renderHistory();
+    page.querySelector('h1').focus({preventScroll: true});
+    window.scrollTo(0, 0);
+}
+
+for (const button of document.querySelectorAll('.home, .brand, #library-btn')) {
     button.onclick = event => {
         event.preventDefault();
-        stopPlayback();
-        cancelRecording();
-        practice.hidden = true;
-        home.hidden = false;
-        home.querySelector('h1').focus({preventScroll: true});
-        window.scrollTo(0, 0);
+        navigate(home);
     };
+}
+$('#history-btn').onclick = $('#streak').onclick = () => navigate(historyPage);
+
+function appendText(parent, tag, text) {
+    const element = document.createElement(tag);
+    element.textContent = text;
+    parent.append(element);
+    return element;
+}
+
+function dayLabel(day, options) {
+    return new Date(day * 86400000).toLocaleDateString(undefined, {...options, timeZone: 'UTC'});
+}
+
+function renderHistory() {
+    $('#days').textContent = Practice.streak(record.days, today);
+    $('#total').textContent = Object.values(record.days).reduce((sum, count) => sum + count, 0);
+    $('#average').textContent = record.attempts ? Math.round(record.points / record.attempts) + '%' : '—';
+    const week = $('#week');
+    week.replaceChildren();
+    const counts = Array.from({length: 7}, (_, i) => record.days[today - 6 + i] || 0);
+    const peak = Math.max(...counts, 1);
+    counts.forEach((count, i) => {
+        const column = appendText(week, 'div', count);
+        const bar = appendText(column, 'i', '');
+        bar.style.height = 4 + count * 72 / peak + 'px';
+        appendText(column, 'span', dayLabel(today - 6 + i, {weekday: 'short'}));
+    });
+    const recent = $('#recent');
+    recent.replaceChildren();
+    if (!record.recent.length) appendText(recent, 'p', 'Finish a set to see your first session here.');
+    for (const entry of record.recent) {
+        const row = appendText(recent, 'div', '');
+        appendText(row, 'strong', entry.name);
+        appendText(row, 'span', dayLabel(entry.day, {month: 'short', day: 'numeric'}));
+        appendText(row, 'strong', entry.average + '%');
+    }
 }
 
 function displayQuestion() {
@@ -191,7 +347,11 @@ function revealAnswer(visible) {
 
 $('#toggle-answer').onclick = () => revealAnswer($('#answer-row').hidden);
 showAnswer.onchange = () => revealAnswer(showAnswer.checked);
-$('#restart-btn').onclick = restart;
+$('#restart-btn').onclick = () => {
+    if (setId === 'daily') $('#daily-btn').click();
+    else startSession($('#set-title').textContent, questions, setId);
+};
+$('#review-btn').onclick = () => startSession('Review', session.missed.map(i => questions[i]));
 nextButton.onclick = () => {
     stopPlayback();
     if (++index < questions.length) {
@@ -201,13 +361,15 @@ nextButton.onclick = () => {
     $('#exercise').hidden = true;
     $('#completion-section').hidden = false;
     $('#progress-text').textContent = `${index} of ${index} passed`;
-    const average = scores.reduce((sum, score) => sum + score, 0) / scores.length;
-    $('#summary').textContent = `You averaged ${Math.round(average * 10) / 10}% accuracy on passing attempts.`;
+    const missed = session.missed.length;
+    $('#summary').textContent = `${session.average}% average on passing attempts. ${index - missed} of ${index} passed on the first try.`;
+    $('#review-btn').hidden = !missed;
+    $('#review-btn').textContent = `Review ${missed} ${missed === 1 ? 'question' : 'questions'}`;
     $('#completion-section h1').focus();
 };
 
 function renderControls() {
-    const passed = scores.length > index;
+    const passed = session.scores.length > index;
     startButton.hidden = typing || passed || !!recognition;
     $('#start-speaking-btn span').textContent = results.hidden ? 'Start speaking' : 'Try again';
     stopButton.hidden = !recognition;
@@ -229,6 +391,8 @@ function renderControls() {
 changeMode.onclick = () => {
     stopPlayback();
     typing = !typing;
+    record.settings.typing = typing;
+    save();
     speechStatus.textContent = '';
     renderControls();
     (typing ? typedAnswer : startButton).focus();
@@ -247,17 +411,30 @@ form.onsubmit = event => {
 function grade(transcript) {
     stopPlayback();
     speechStatus.textContent = '';
-    const score = calculateAccuracy(transcript, answer.textContent);
-    const passed = score >= passMark;
-    if (passed) scores.push(score);
-    $('progress').value = scores.length;
+    const {score, tip} = Practice.compare(transcript, answer.textContent);
+    const day = Practice.dayNumber();
+    const passed = Practice.recordAttempt(record, session, score, day);
+    const completed = session.scores.length;
+    if (completed === questions.length) {
+        session.average = Math.round(session.scores.reduce((sum, value) => sum + value, 0) * 10 / completed) / 10;
+        const name = setId ? $('#set-title').textContent : $('#set-title').textContent === 'Review' ? 'Review' : 'Imported set';
+        record.recent.unshift({name, day, average: session.average});
+        record.recent.length = Math.min(10, record.recent.length);
+        if (setId === 'daily') record.completedDay = session.day;
+        delete record.sessions[setId];
+    } else if (setId) {
+        record.sessions[setId] = session;
+    }
+    save();
+    $('#streak span').textContent = Practice.streak(record.days, day) + ' day streak';
+    $('progress').value = completed;
     revealAnswer(true);
     $('#spoken-answer').textContent = transcript;
     $('#accuracy-score').textContent = score + '% accuracy';
     $('#accuracy-score').classList.toggle('pass', passed);
     $('#feedback-message').textContent = passed
-        ? 'You passed! Well done.'
-        : 'Compare your answer with the target. Aim for at least 80%.';
+        ? (tip ? 'You passed! ' + tip : 'Perfect match! Well done.')
+        : tip + ' Aim for at least 80%.';
     results.hidden = false;
     renderControls();
     if (passed) nextButton.focus();
@@ -377,61 +554,3 @@ window.addEventListener('pagehide', () => {
     stopPlayback();
     cancelRecording();
 });
-
-function calculateAccuracy(spoken, expected) {
-    // Normalize strings
-    const spokenNormalized = spoken.trim().toLowerCase();
-    const expectedNormalized = expected.trim().toLowerCase();
-
-    // Handle empty strings
-    if (spokenNormalized.length === 0 && expectedNormalized.length === 0) {
-        return 100.0;
-    }
-
-    // Calculate max length
-    const maxLength = Math.max(spokenNormalized.length, expectedNormalized.length);
-
-    if (maxLength === 0) {
-        return 100.0;
-    }
-
-    // Calculate Levenshtein distance
-    const distance = levenshteinDistance(spokenNormalized, expectedNormalized);
-
-    // Calculate similarity percentage
-    const similarity = ((maxLength - distance) / maxLength) * 100;
-
-    // Round to one decimal place
-    return Math.round(similarity * 10) / 10;
-}
-
-/**
- * Calculate Levenshtein distance between two strings
- */
-function levenshteinDistance(s1, s2) {
-    if (s1.length < s2.length) {
-        return levenshteinDistance(s2, s1);
-    }
-
-    if (s2.length === 0) {
-        return s1.length;
-    }
-
-    let previousRow = Array.from({ length: s2.length + 1 }, (_, i) => i);
-
-    for (let i = 0; i < s1.length; i++) {
-        const currentRow = [i + 1];
-
-        for (let j = 0; j < s2.length; j++) {
-            const insertions = previousRow[j + 1] + 1;
-            const deletions = currentRow[j] + 1;
-            const substitutions = previousRow[j] + (s1[i] !== s2[j] ? 1 : 0);
-
-            currentRow.push(Math.min(insertions, deletions, substitutions));
-        }
-
-        previousRow = currentRow;
-    }
-
-    return previousRow[previousRow.length - 1];
-}

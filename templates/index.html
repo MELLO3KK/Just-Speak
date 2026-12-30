@@ -13,11 +13,19 @@
     <link rel="icon" href="/static/art/logo.svg">
     <link rel="preload" href="/static/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/static/css/styles.css">
+    <script defer src="/static/js/practice.js"></script>
     <script defer src="/static/js/app.js"></script>
 </head>
 <body>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true">
         <defs>
+            <path id="i-play" fill="currentColor" stroke-width="2.5" d="M6 4.5v15l13-7.5Z"/>
+            <path id="i-book" d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4Q16 3 12 6v15"/>
+            <path id="i-chart" d="M5 20V11m7 9V4m7 16v-6" stroke-width="3"/>
+            <g id="i-clock"><circle cx="12" cy="12" r="9.5"/><path d="M12 6.5V12l3.5 2"/></g>
+            <path id="i-down" d="m6 9 6 6 6-6"/>
+            <path id="i-check" d="m4 12 5 5L20 6"/>
+            <g id="i-flame" stroke="none"><path fill="#ff7d3a" d="M13 1c1 7 9 9 8 15a9.2 9.2 0 0 1-18-1Q3 10 8 5q-1 4 1 5 4-4 4-9"/><path fill="#ffcf4f" d="M12 22q-7-2 0-10 7 8 0 10"/></g>
             <g id="i-help"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9a2.8 2.8 0 1 1 4.2 2.4Q12 12 12 13.5M12 17h.01"/></g>
             <g id="i-settings"><circle cx="12" cy="12" r="3.3"/><path d="m10 2-.6 2.3-2 .9L5.2 4 2.7 8.2l1.8 1.7v4.2l-1.8 1.7L5.2 20l2.2-1.2 2 .9L10 22h4l.6-2.3 2-.9 2.2 1.2 2.5-4.2-1.8-1.7V9.9l1.8-1.7L18.8 4l-2.2 1.2-2-.9L14 2Z"/></g>
             <path id="i-upload" d="M12 15V3m-5 5 5-5 5 5M4 14v5q0 2 2 2h12q2 0 2-2v-5"/>
@@ -34,8 +42,13 @@
     <header>
         <div class="wrap topbar">
             <a class="brand" href="/"><img src="/static/art/logo.svg" alt="" width="39" height="39">Just Speak</a>
-            <button data-open="help" class="text-btn">{{ icon('help') }}How it works</button>
+            <nav aria-label="Main">
+                <button id="library-btn" aria-current="page">{{ icon('book') }}Practice</button>
+                <button id="history-btn">{{ icon('chart') }}Progress</button>
+            </nav>
+            <button id="streak" title="Pass a question each day to keep your streak">{{ icon('flame') }}<span>0 day streak</span></button>
             <span class="divider"></span>
+            <button data-open="help" class="icon-btn" aria-label="How it works" title="How it works">{{ icon('help') }}</button>
             <button data-open="settings" class="icon-btn" aria-label="Practice settings" title="Practice settings">{{ icon('settings') }}</button>
         </div>
     </header>
@@ -44,30 +57,71 @@
         <section id="import-section">
             <div class="hero">
                 <div class="intro">
-                    <h1 tabindex="-1">Speaking <span>practice<svg viewBox="0 0 210 14" aria-hidden="true"><path d="M3 11Q86 -3 207 8" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="5"/></svg></span></h1>
-                    <p>Practice speaking English with your own questions or choose a starter set below.</p>
+                    <h1 tabindex="-1">Daily <span>warm-up<svg viewBox="0 0 210 14" aria-hidden="true"><path d="M3 11Q86 -3 207 8" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="5"/></svg></span></h1>
+                    <p id="daily-description">A fresh mix of 5 questions to get you speaking.</p>
                     <div class="actions">
-                        <input type="file" id="json-file-input" accept=".json,application/json" hidden>
-                        <button id="import-btn" class="primary">{{ icon('upload') }}<span>Import JSON</span></button>
-                        <button data-open="format" class="text-btn">{{ icon('code') }}View format</button>
+                        <button id="daily-btn" class="primary">{{ icon('play') }}<span>Start warm-up</span></button>
+                        <span class="duration">{{ icon('clock') }}3 min</span>
                     </div>
-                    <p id="import-status" class="error" role="alert"></p>
                 </div>
-                <img class="mascot" src="/static/art/microphone.svg" alt="">
+                <img class="mascot" src="/static/art/warmup.svg" alt="">
             </div>
-            <h2>Starter sets</h2>
+            <div class="library-heading">
+                <h2>Practice sets</h2>
+                <div class="filter">
+                    <select id="level" aria-label="Filter by level">
+                        <option value="">All levels</option>
+                        <option>Beginner</option>
+                        <option>Intermediate</option>
+                    </select>{{ icon('down') }}
+                </div>
+                <button data-open="format" class="outline">{{ icon('upload') }}Import JSON</button>
+            </div>
+            <p id="drop-status" class="error" role="alert"></p>
             <div class="sets">
-                {% for id, title in [('everyday', 'Everyday conversation'), ('cafe', 'At the café'), ('travel', 'Travel essentials')] %}
-                <button class="set" data-set="{{ id }}">
-                    <span class="art {{ id }}"><img src="/static/art/{{ id }}.svg" alt=""></span>
+                {% for id, title, level in [
+                    ('everyday', 'Everyday conversation', 'Beginner'),
+                    ('cafe', 'At the café', 'Beginner'),
+                    ('travel', 'Travel essentials', 'Intermediate'),
+                    ('work', 'At the office', 'Intermediate'),
+                    ('shopping', 'Going shopping', 'Beginner'),
+                    ('dining', 'Dining out', 'Intermediate')
+                ] %}
+                <button class="set" data-set="{{ id }}" data-level="{{ level }}">
+                    <span class="art {{ id }}">
+                        <img src="/static/art/{{ id }}.svg" alt="">
+                        <span class="badge"><i></i>{{ level }}</span>
+                    </span>
                     <span class="set-info">
                         <strong>{{ title }}</strong>
-                        <span class="count">{{ icon('layers') }}<span></span></span>
+                        <span class="count">{{ icon('layers') }}<span></span><b>·</b>{{ icon('clock') }}<span></span></span>
                         <span class="arrow">{{ icon('next') }}</span>
                     </span>
                 </button>
                 {% endfor %}
             </div>
+        </section>
+
+        <section id="history" hidden>
+            <h1 tabindex="-1">Your progress</h1>
+            <p>Pass a question each day to keep your streak.</p>
+            <div class="stats">
+                <div><strong id="days"></strong>Day streak</div>
+                <div><strong id="total"></strong>Questions passed</div>
+                <div><strong id="average"></strong>Accuracy across all attempts</div>
+            </div>
+            <div class="paper">
+                <h2>Last 7 days</h2>
+                <p>Questions passed per day</p>
+                <div id="week"></div>
+            </div>
+            <div class="paper">
+                <h2>Recent sessions</h2>
+                <p>Average accuracy on passing attempts</p>
+                <div id="recent"></div>
+                <button class="primary home">Back to practice</button>
+            </div>
+            <p>Progress is stored only in this browser.</p>
         </section>
 
         <section id="practice-section" hidden>
@@ -119,6 +173,7 @@
                     <h1 tabindex="-1">Practice complete!</h1>
                     <p id="summary"></p>
                     <div class="actions">
+                        <button class="primary" id="review-btn" hidden></button>
                         <button class="primary" id="restart-btn">{{ icon('retry') }}Practice again</button>
                         <button class="text-btn home">Choose another set</button>
                     </div>
@@ -126,22 +181,28 @@
             </div>
         </section>
     </main>
+    <p id="storage-warning" role="status" hidden>Browser storage is unavailable. Progress will last until you reload.</p>
 
     <dialog id="format" aria-labelledby="format-title">
         {{ close() }}
-        <h2 id="format-title">JSON format</h2>
+        <h2 id="format-title">Import JSON</h2>
         <p>Use a JSON array with at least one question and answer. Both fields must contain text.</p>
         <pre><code id="example"></code></pre>
-        <a id="download" download="practice.json" class="primary">{{ icon('layers') }}Download example</a>
+        <a id="download" download="practice.json" class="text-btn">{{ icon('code') }}Download example</a>
+        <input type="file" id="json-file-input" accept=".json,application/json" hidden>
+        <p id="import-status" class="error" role="alert"></p>
+        <button id="import-btn" class="primary">{{ icon('upload') }}<span>Choose JSON file</span></button>
+        <p class="note">You can also drop a file on the practice page. Imported sets are available for this session only.</p>
     </dialog>
     <dialog id="help" aria-labelledby="help-title">
         {{ close() }}
         <h2 id="help-title">How it works</h2>
         <ol>
-            <li><strong>Choose your questions.</strong> Pick a starter set or import your own JSON file.</li>
+            <li><strong>Choose your questions.</strong> Try the daily mix, pick a practice set or import a JSON file.</li>
             <li><strong>Listen and repeat.</strong> Use the speaker buttons to hear the question and target answer.</li>
             <li><strong>Practice out loud.</strong> Select Start speaking and allow microphone access. Press Space to start or stop. You can also type your answer.</li>
-            <li><strong>Check your accuracy.</strong> Your transcript is compared with the target text, including punctuation. Match at least 80% to advance.</li>
+            <li><strong>Check your accuracy.</strong> Match at least 80% of the target text to advance. Capitalization and ordinary punctuation don’t count.</li>
+            <li><strong>Keep practicing.</strong> Built-in sets pick up where you left off. After finishing, review just the questions that took more than one try.</li>
         </ol>
         <button class="primary" data-close>Got it</button>
     </dialog>
